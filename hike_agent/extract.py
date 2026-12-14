@@ -3,8 +3,9 @@
 The CLI still accepts a bare place such as ``Boulder, Colorado``. A sentence
 such as ``day hike near Boulder, CO this Saturday`` becomes the place
 ``Boulder, CO``, that Saturday's date, and a day-hike length. A sentence that
-is only a verb and a date (``hike tomorrow``) has no place: the leftover verb
-is not geocoded.
+is only a verb and a date (``hike tomorrow``) has no place. A question that
+names no place (``what about tomorrow?``, ``is the trail icy?``) has no place
+either. The leftover words are not geocoded.
 """
 
 from __future__ import annotations
@@ -49,22 +50,42 @@ _WEEKDAY_ANY = "|".join([*_WEEKDAYS, *_WEEKDAY_SHORT])
 NOT_A_PLACE = frozenset(
     {
         "a",
+        "about",
+        "alert",
+        "alerts",
         "an",
-        "at",
+        "any",
+        "are",
         "around",
+        "at",
+        "can",
+        "conditions",
         "day",
-        "days",
         "dayhike",
+        "days",
+        "do",
+        "does",
+        "else",
+        "far",
         "find",
         "for",
+        "forecast",
         "friday",
         "go",
         "hike",
         "hikes",
         "hiking",
+        "how",
+        "icy",
+        "if",
         "in",
+        "instead",
+        "is",
+        "it",
         "monday",
         "near",
+        "ok",
+        "okay",
         "on",
         "overnight",
         "overnighter",
@@ -75,10 +96,19 @@ NOT_A_PLACE = frozenset(
         "recommend",
         "route",
         "routes",
+        "safe",
         "saturday",
+        "should",
+        "steep",
+        "still",
         "suggest",
         "sunday",
+        "tell",
+        "thank",
+        "thanks",
+        "that",
         "the",
+        "there",
         "thursday",
         "to",
         "trail",
@@ -86,12 +116,27 @@ NOT_A_PLACE = frozenset(
         "trip",
         "trips",
         "tuesday",
+        "update",
+        "updates",
         "walk",
         "walking",
         "walks",
+        "weather",
         "wednesday",
         "weekend",
+        "what",
+        "yeah",
+        "yes",
+        "you",
     }
+)
+
+# "what about Yosemite?" names a place. "what about tomorrow?" does not.
+_QUESTION_LEAD = re.compile(
+    r"^(?:(?:what|how)\s+about|what\s+if|how\s+(?:is|are|far)|"
+    r"is\s+(?:it|the|there|that)|are\s+(?:there|the)|"
+    r"can\s+i|should\s+i|do\s+you|tell\s+me(?:\s+about)?)\s+",
+    re.IGNORECASE,
 )
 
 _LEAD = re.compile(
@@ -167,6 +212,8 @@ def _clean_place(value: str) -> str:
 
 def _place(raw: str) -> str:
     trimmed = _strip_scheduling(raw)
+    trimmed = _LEAD.sub("", trimmed).strip()
+    trimmed = _QUESTION_LEAD.sub("", trimmed).strip()
     trimmed = _LEAD.sub("", trimmed).strip()
     trimmed = _clean_place(trimmed)
     place = ""

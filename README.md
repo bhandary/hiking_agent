@@ -78,7 +78,7 @@ A sentence is accepted as well as a bare place. `hikes near Boulder this weekend
 
 The `ui/` directory is a vendored copy of [agent-chat-ui](https://github.com/langchain-ai/agent-chat-ui) (MIT, Copyright (c) 2025 Brace Sproul). It is a directory, not a submodule, so the Docker build does not clone a second repository. `ui/VENDORED.md` records the upstream commit.
 
-The UI talks to a LangGraph server. `langgraph.json` exposes the graph id `hike_planner`. That graph reads the latest chat message, extracts the place and date, runs the same fixed flow as the CLI, and returns the planner text as an assistant message. The server streams that message on the `messages` channel.
+The UI talks to a LangGraph server. `langgraph.json` exposes the graph id `hike_planner`. That graph reads the thread, extracts the place and date, and runs the same fixed flow as the CLI. A follow-up that does not name a place keeps the place from the earlier message, and a new date on that follow-up replaces the old one. The UI sends the browser's IANA timezone with each message, so "today" and "tomorrow" use the hiker's calendar. The empty chat offers three example requests, and each one submits immediately. The planner text comes back as one assistant message on the `messages` channel.
 
 `langgraph dev` is the server. It is the in-memory Agent Server from `langgraph-cli[inmem]`. It implements the threads and runs API the UI uses, and it does not need a LangSmith key. `langgraph up` is the licensed production server, so this project does not use it.
 
