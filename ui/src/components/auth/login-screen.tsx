@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { signIn } from "next-auth/react";
 
 function GoogleMark() {
@@ -30,14 +31,36 @@ function GoogleMark() {
   );
 }
 
+function loginErrorMessage(error?: string): string | null {
+  if (!error) return null;
+  switch (error) {
+    case "AccessDenied":
+      return "This Google account cannot sign in. Use a verified Gmail account that is allowed for Hiking Agent.";
+    case "OAuthCallbackError":
+    case "OAuthSignInError":
+    case "Callback":
+      return "Google sign-in could not be completed. Try again.";
+    case "Configuration":
+      return "Sign-in is not configured correctly. Try again later.";
+    case "Verification":
+      return "The sign-in link is no longer valid. Start again from this page.";
+    default:
+      return "Sign-in failed. Try again.";
+  }
+}
+
 export function LoginScreen({
   missingEnv,
   e2eEnabled,
+  error,
 }: {
   missingEnv: string[];
   e2eEnabled: boolean;
+  error?: string;
 }) {
   const configured = missingEnv.length === 0;
+  const errorMessage = loginErrorMessage(error);
+  const [pending, setPending] = useState<"google" | "e2e" | null>(null);
 
   return (
     <main className="flex min-h-screen w-full items-center justify-center overflow-x-hidden bg-[#F4F7F5] px-4 py-8">
@@ -60,14 +83,28 @@ export function LoginScreen({
           guidance.
         </p>
 
+        {errorMessage ? (
+          <div
+            role="alert"
+            className="mt-6 w-full rounded-2xl border border-[#E7C8C4] bg-[#FDF6F5] px-4 py-3 text-left text-sm text-[#7A2E2A]"
+          >
+            {errorMessage}
+          </div>
+        ) : null}
+
         {configured ? (
           <button
             type="button"
-            className="mt-8 inline-flex min-h-[44px] w-full items-center justify-center gap-3 rounded-full border border-[#D5E0DA] bg-white px-5 text-sm font-medium text-[#0F2922] shadow-sm"
-            onClick={() => signIn("google", { redirectTo: "/" })}
+            disabled={pending !== null}
+            aria-busy={pending === "google"}
+            className="mt-8 inline-flex min-h-[44px] w-full items-center justify-center gap-3 rounded-full border border-[#D5E0DA] bg-white px-5 text-sm font-medium text-[#0F2922] shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={() => {
+              setPending("google");
+              void signIn("google", { redirectTo: "/" });
+            }}
           >
             <GoogleMark />
-            Continue with Google
+            {pending === "google" ? "Continuing with Google…" : "Continue with Google"}
           </button>
         ) : (
           <div className="mt-8 w-full rounded-2xl border border-[#D5E0DA] bg-white px-4 py-4 text-left text-sm text-[#0F2922]">
@@ -86,12 +123,15 @@ export function LoginScreen({
         {e2eEnabled ? (
           <button
             type="button"
-            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#2D6A4F] bg-[#2D6A4F] px-5 text-sm font-medium text-white"
-            onClick={() =>
-              signIn("e2e", { email: "e2e@example.com", redirectTo: "/" })
-            }
+            disabled={pending !== null}
+            aria-busy={pending === "e2e"}
+            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#2D6A4F] bg-[#2D6A4F] px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={() => {
+              setPending("e2e");
+              void signIn("e2e", { email: "e2e@example.com", redirectTo: "/" });
+            }}
           >
-            Continue as test user
+            {pending === "e2e" ? "Continuing…" : "Continue as test user"}
           </button>
         ) : null}
 

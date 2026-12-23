@@ -8,12 +8,22 @@ import { auth } from "@/auth";
 
 export const runtime = "nodejs";
 
-const passthrough = initApiPassthrough({
-  apiUrl: process.env.LANGGRAPH_API_URL ?? "http://localhost:2024",
-  apiKey: process.env.LANGSMITH_API_KEY ?? "",
-  runtime: "nodejs",
-  disableWarningLog: true,
-});
+function langgraphApiUrl(): string | null {
+  const configured = process.env.LANGGRAPH_API_URL?.trim();
+  if (configured) return configured;
+  if (process.env.NODE_ENV === "production") return null;
+  return "http://localhost:2024";
+}
+
+const apiUrl = langgraphApiUrl();
+const passthrough = apiUrl
+  ? initApiPassthrough({
+      apiUrl,
+      apiKey: process.env.LANGSMITH_API_KEY ?? "",
+      runtime: "nodejs",
+      disableWarningLog: true,
+    })
+  : null;
 
 function unauthorized() {
   return NextResponse.json(
@@ -22,37 +32,49 @@ function unauthorized() {
   );
 }
 
+function backendUnconfigured() {
+  return NextResponse.json(
+    { error: "LangGraph API is not configured" },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 async function isAuthenticated() {
   const session = await auth();
   return Boolean(session?.user);
 }
 
-export async function GET(req: NextRequest) {
+async function gated(
+  handler: ((req: NextRequest) => Promise<NextResponse> | NextResponse) | null,
+  req: NextRequest,
+) {
   if (!(await isAuthenticated())) return unauthorized();
-  return passthrough.GET(req);
+  if (!handler) return backendUnconfigured();
+  return handler(req);
+}
+
+export async function GET(req: NextRequest) {
+  return gated(passthrough?.GET ?? null, req);
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await isAuthenticated())) return unauthorized();
-  return passthrough.POST(req);
+  return gated(passthrough?.POST ?? null, req);
 }
 
 export async function PUT(req: NextRequest) {
-  if (!(await isAuthenticated())) return unauthorized();
-  return passthrough.PUT(req);
+  return gated(passthrough?.PUT ?? null, req);
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!(await isAuthenticated())) return unauthorized();
-  return passthrough.PATCH(req);
+  return gated(passthrough?.PATCH ?? null, req);
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!(await isAuthenticated())) return unauthorized();
-  return passthrough.DELETE(req);
+  return gated(passthrough?.DELETE ?? null, req);
 }
 
-export async function OPTIONS() {
+export async function OPTIONS(req: NextRequest) {
   if (!(await isAuthenticated())) return unauthorized();
+  if (!passthrough) return backendUnconfigured();
   return passthrough.OPTIONS();
 }

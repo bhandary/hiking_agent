@@ -7,6 +7,10 @@ import {
   isGoogleSignInAllowed,
 } from "@/lib/auth-config";
 
+const trustHost = ["1", "true"].includes(
+  (process.env.AUTH_TRUST_HOST ?? "").trim().toLowerCase(),
+);
+
 const providers = [
   Google({
     clientId: process.env.AUTH_GOOGLE_ID,
@@ -38,13 +42,13 @@ const providers = [
 ];
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  trustHost: true,
+  trustHost,
   session: { strategy: "jwt" },
-  pages: { signIn: "/login" },
+  pages: { signIn: "/login", error: "/login" },
   providers,
   callbacks: {
     async signIn({ account, profile }) {
-      if (account?.provider === "e2e" || account?.provider === "credentials") {
+      if (account?.provider === "e2e") {
         return isE2ETestAuthEnabled();
       }
       if (account?.provider === "google") {

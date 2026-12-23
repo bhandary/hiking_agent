@@ -25,9 +25,12 @@ export function isGoogleSignInAllowed(
   const email = profile.email?.trim();
   if (!email) return false;
 
-  const allowed = parseAllowedEmails(allowedEmailsRaw);
-  if (allowed.length === 0) return true;
-  return allowed.includes(email.toLowerCase());
+  if (allowedEmailsRaw?.trim()) {
+    const allowed = parseAllowedEmails(allowedEmailsRaw);
+    if (allowed.length === 0) return false;
+    return allowed.includes(email.toLowerCase());
+  }
+  return true;
 }
 
 export function missingAuthEnv(

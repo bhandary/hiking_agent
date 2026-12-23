@@ -51,6 +51,23 @@ test("isGoogleSignInAllowed allows any verified account when AUTH_ALLOWED_EMAILS
   );
 });
 
+test("isGoogleSignInAllowed fails closed when AUTH_ALLOWED_EMAILS has no valid emails", () => {
+  assert.equal(
+    isGoogleSignInAllowed(
+      { email: "anyone@gmail.com", email_verified: true },
+      " , ",
+    ),
+    false,
+  );
+  assert.equal(
+    isGoogleSignInAllowed(
+      { email: "anyone@gmail.com", email_verified: true },
+      ",",
+    ),
+    false,
+  );
+});
+
 test("isGoogleSignInAllowed matches AUTH_ALLOWED_EMAILS case-insensitively", () => {
   const allowed = "Hiker@Gmail.com, other@example.com";
   assert.equal(
