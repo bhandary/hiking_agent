@@ -258,6 +258,9 @@ def fetch_open_meteo_and_alerts(
             "risk": "caution",
             "safety_notes": notes,
             "alerts": alerts,
+            "average_temperature_c": None,
+            "max_precipitation_probability": None,
+            "weather_description": None,
         }
     risk, notes = assess_risk(
         weather_code=summary.get("weather_code"),
