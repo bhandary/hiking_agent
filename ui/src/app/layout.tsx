@@ -18,20 +18,20 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Hiking Buddy",
+  title: "Hiking Trailhead",
   description: "Plan nearby hikes with park, trail, and weather guidance.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Hiking Buddy",
+    title: "Hiking Trailhead",
     statusBarStyle: "black-translucent",
   },
   openGraph: {
-    title: "Hiking Buddy",
+    title: "Hiking Trailhead",
     description: "Plan nearby hikes with park, trail, and weather guidance.",
   },
   twitter: {
-    title: "Hiking Buddy",
+    title: "Hiking Trailhead",
     description: "Plan nearby hikes with park, trail, and weather guidance.",
   },
   icons: {
