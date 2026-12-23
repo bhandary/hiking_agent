@@ -56,6 +56,7 @@ def _nominatim(query: str, lat: float, lon: float, *, timeout: float, user_agent
             "limit": 6,
             "viewbox": f"{lon - delta},{lat + delta},{lon + delta},{lat - delta}",
             "bounded": 1,
+            "extratags": 1,
         },
         timeout=timeout,
         user_agent=user_agent,
@@ -67,6 +68,7 @@ def _nominatim(query: str, lat: float, lon: float, *, timeout: float, user_agent
         place_type = item.get("type") or ""
         if not name or not _usable_outdoor_place(name, place_type):
             continue
+        tags = item.get("extratags") if isinstance(item.get("extratags"), dict) else {}
         parks.append(
             park_record(
                 {
@@ -76,7 +78,11 @@ def _nominatim(query: str, lat: float, lon: float, *, timeout: float, user_agent
                     "latitude": item.get("lat"),
                     "longitude": item.get("lon"),
                     "url": item.get("osm_type") and f"https://www.openstreetmap.org/{item['osm_type']}/{item.get('osm_id')}",
-                    "activities": [name] if "trail" in (item.get("type") or "") or "trail" in name.lower() else [],
+                    "activities": [
+                        {"name": name, "tags": tags}
+                    ]
+                    if "trail" in (item.get("type") or "") or "trail" in name.lower()
+                    else [],
                 }
             )
         )
@@ -120,7 +126,7 @@ out tags center 12;
                     "latitude": latitude,
                     "longitude": longitude,
                     "url": f"https://www.openstreetmap.org/{osm_type}/{element_id}" if element_id else "",
-                    "activities": [name],
+                    "activities": [{"name": name, "tags": tags}],
                 }
             )
         )

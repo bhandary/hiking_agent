@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Hiking Agent">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1B4332"/>
+      <stop offset="100%" stop-color="#0F2922"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="70%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="338" cy="168" r="78" fill="url(#sun)"/>
+  <circle cx="338" cy="168" r="34" fill="#F59E0B"/>
+  <path d="M78 392 L168 214 L214 286 L268 176 L338 292 L434 208 L434 430 L78 430 Z" fill="#2D6A4F"/>
+  <path d="M168 214 L196 268 L168 252 L142 274 Z" fill="#F8FAFC"/>
+  <path d="M268 176 L304 248 L268 226 L236 252 Z" fill="#F8FAFC"/>
+  <path d="M78 430 L148 318 L206 372 L262 292 L328 368 L434 314 L434 450 L78 450 Z" fill="#1B4332"/>
+  <path d="M118 404 C168 356, 196 418, 246 372 C292 330, 322 392, 378 348" fill="none" stroke="#F59E0B" stroke-width="18" stroke-linecap="round"/>
+</svg>

@@ -21,9 +21,11 @@ from hike_agent.services.nps import (
     alert_lines,
     fetch_parks_bundle,
     hike_titles,
+    park_image,
     park_record,
     parks_from_find_text,
     rank_parks,
+    trail_details,
 )
 from hike_agent.services.osm import nearby_outdoor_places
 
@@ -81,6 +83,16 @@ def _apply_activity_payload(park: dict[str, Any], activities: dict[str, Any] | N
         trails = hike_titles(titled)
     if trails:
         park["trails"] = trails
+    details = trail_details(activity_items)
+    if details:
+        park["trail_details"] = details
+    if not park.get("image_url"):
+        for item in activity_items:
+            image_url, image_alt = park_image(item)
+            if image_url:
+                park["image_url"] = image_url
+                park["image_alt"] = image_alt
+                break
     parsed_alerts = alert_lines(alert_items)
     if parsed_alerts:
         park["alerts"] = parsed_alerts
@@ -115,6 +127,10 @@ def _report(source: str, note: str, parks: list[dict[str, Any]]) -> dict[str, An
     for park in parks:
         park["source"] = source
         park["nps_verified"] = verified
+        park.setdefault("image_url", "")
+        park.setdefault("image_alt", "")
+        if not park.get("trail_details"):
+            park["trail_details"] = trail_details(park.get("trails") or [])
     return {"source": source, "note": note, "nps_verified": verified, "parks": parks}
 
 

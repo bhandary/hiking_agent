@@ -69,6 +69,90 @@ def alert_lines(items: list[dict[str, Any]], limit: int = 4) -> list[str]:
     return lines
 
 
+def _https_url(value: Any) -> str:
+    text = str(value or "").strip()
+    if text.startswith("https://"):
+        return text
+    return ""
+
+
+def park_image(raw: dict[str, Any]) -> tuple[str, str]:
+    """First https image URL and alt text from an NPS park or activity."""
+
+    for image in raw.get("images") or []:
+        if not isinstance(image, dict):
+            continue
+        url = _https_url(image.get("url"))
+        if not url:
+            continue
+        alt = str(image.get("altText") or image.get("caption") or image.get("title") or "").strip()
+        return url, alt
+    url = _https_url(raw.get("image_url") or raw.get("imageUrl"))
+    alt = str(raw.get("image_alt") or raw.get("imageAlt") or "").strip()
+    return url, alt
+
+
+def _optional_text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def trail_detail(item: dict[str, Any] | str) -> dict[str, Any] | None:
+    """One trail chip. Stats stay null unless the source actually returned them."""
+
+    if isinstance(item, str):
+        name = item.strip()
+        if not name:
+            return None
+        return {
+            "name": name,
+            "difficulty": None,
+            "distance": None,
+            "elevationGain": None,
+            "duration": None,
+        }
+    if not isinstance(item, dict):
+        return None
+    name = str(item.get("title") or item.get("name") or "").strip()
+    if not name:
+        return None
+    tags = item.get("tags") if isinstance(item.get("tags"), dict) else {}
+    return {
+        "name": name,
+        "difficulty": _optional_text(
+            item.get("difficulty") or tags.get("sac_scale") or tags.get("difficulty")
+        ),
+        "distance": _optional_text(
+            item.get("distance") or tags.get("distance") or tags.get("length")
+        ),
+        "elevationGain": _optional_text(
+            item.get("elevationGain")
+            or item.get("elevation_gain")
+            or tags.get("ascent")
+            or tags.get("ele")
+        ),
+        "duration": _optional_text(
+            item.get("duration") or item.get("durationDescription") or tags.get("duration")
+        ),
+    }
+
+
+def trail_details(items: list[Any], limit: int = 6) -> list[dict[str, Any]]:
+    details: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in items:
+        detail = trail_detail(item)
+        if not detail or detail["name"] in seen:
+            continue
+        seen.add(detail["name"])
+        details.append(detail)
+        if len(details) >= limit:
+            break
+    return details
+
+
 def park_record(raw: dict[str, Any]) -> dict[str, Any]:
     """Normalize one NPS park, MCP park summary, or similar object."""
 
@@ -80,7 +164,8 @@ def park_record(raw: dict[str, Any]) -> dict[str, Any]:
         activity_names = [name for name in activities if isinstance(name, str)]
     elif isinstance(activities, list):
         activity_names = hike_titles(activities)
-    return {
+    image_url, image_alt = park_image(raw)
+    record = {
         "name": raw.get("fullName") or raw.get("name") or "Unnamed park",
         "park_code": raw.get("parkCode") or raw.get("park_code"),
         "description": _truncate(raw.get("description") or ""),
@@ -90,7 +175,14 @@ def park_record(raw: dict[str, Any]) -> dict[str, Any]:
         "url": raw.get("url") or "",
         "trails": activity_names[:6],
         "alerts": alert_lines(raw.get("alerts") or []),
+        "image_url": image_url,
+        "image_alt": image_alt,
+        "trail_details": trail_details(activities if isinstance(activities, list) else []),
     }
+    duration = _optional_text(raw.get("duration") or raw.get("durationDescription"))
+    if duration:
+        record["duration"] = duration
+    return record
 
 
 def _float_or_none(value: Any) -> float | None:
@@ -183,7 +275,20 @@ def fetch_parks_bundle(
             timeout=timeout,
             user_agent=user_agent,
         )
-        park["trails"] = hike_titles(things.get("data") or []) or park["trails"]
+        things_data = things.get("data") or []
+        park["trails"] = hike_titles(things_data) or park["trails"]
+        details = trail_details(things_data)
+        if details:
+            park["trail_details"] = details
+        if not park.get("image_url"):
+            for item in things_data:
+                if not isinstance(item, dict):
+                    continue
+                image_url, image_alt = park_image(item)
+                if image_url:
+                    park["image_url"] = image_url
+                    park["image_alt"] = image_alt
+                    break
         park["alerts"] = alert_lines(alerts.get("data") or [])
     return selected
 
