@@ -191,11 +191,11 @@ export const StreamProvider: React.FC<{ children: ReactNode }> = ({
             <div className="flex flex-col items-start gap-2">
               <LangGraphLogoSVG className="h-7" />
               <h1 className="text-xl font-semibold tracking-tight">
-                Hiking Agent
+                Hiking Buddy
               </h1>
             </div>
             <p className="text-muted-foreground">
-              Welcome to Hiking Agent! Before you get started, you need to enter
+              Welcome to Hiking Buddy! Before you get started, you need to enter
               the URL of the deployment and the assistant / graph ID.
             </p>
           </div>

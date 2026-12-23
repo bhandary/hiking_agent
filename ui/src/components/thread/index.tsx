@@ -377,7 +377,7 @@ export function Thread({ user }: { user: SignedInUser }) {
                     height={32}
                   />
                   <span className="truncate text-xl font-semibold tracking-tight">
-                    Hiking Agent
+                    Hiking Buddy
                   </span>
                 </motion.button>
                 <ConnectedHost apiUrl={stream.apiUrl} />
@@ -449,7 +449,7 @@ export function Thread({ user }: { user: SignedInUser }) {
                     <div className="flex items-center gap-3">
                       <LangGraphLogoSVG className="h-8 flex-shrink-0" />
                       <h1 className="text-2xl font-semibold tracking-tight">
-                        Hiking Agent
+                        Hiking Buddy
                       </h1>
                     </div>
                   )}

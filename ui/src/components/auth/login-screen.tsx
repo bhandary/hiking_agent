@@ -35,7 +35,7 @@ function loginErrorMessage(error?: string): string | null {
   if (!error) return null;
   switch (error) {
     case "AccessDenied":
-      return "This Google account cannot sign in. Use a verified Gmail account that is allowed for Hiking Agent.";
+      return "This Google account cannot sign in. Use a verified Gmail account that is allowed for Hiking Buddy.";
     case "OAuthCallbackError":
     case "OAuthSignInError":
     case "Callback":
@@ -69,7 +69,7 @@ export function LoginScreen({
           Trail planner
         </p>
         <h1 className="mt-3 font-serif text-[2.7rem] font-normal leading-none tracking-tight text-stone-900">
-          Hiking Agent
+          Hiking Buddy
         </h1>
         <p className="mt-4 text-sm leading-6 text-stone-600">
           Sign in with Google. Plan nearby hikes with park, trail, and weather
@@ -129,7 +129,7 @@ export function LoginScreen({
         ) : null}
 
         <p className="mt-4 text-xs leading-5 text-stone-500">
-          Google is asked only for OpenID, email, and profile. Hiking Agent does
+          Google is asked only for OpenID, email, and profile. Hiking Buddy does
           not read Gmail.
         </p>
       </div>
