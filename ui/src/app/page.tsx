@@ -7,5 +7,13 @@ export default async function DemoPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  return <ChatApp />;
+  return (
+    <ChatApp
+      user={{
+        name: session.user.name,
+        email: session.user.email,
+        image: session.user.image,
+      }}
+    />
+  );
 }

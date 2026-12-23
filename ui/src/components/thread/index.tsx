@@ -45,6 +45,10 @@ import {
   ArtifactTitle,
   useArtifactContext,
 } from "./artifact";
+import {
+  SignOutButton,
+  type SignedInUser,
+} from "@/components/auth/sign-out-button";
 
 function StickyToBottomContent(props: {
   content: ReactNode;
@@ -111,7 +115,7 @@ function ConnectedHost({ apiUrl }: { apiUrl: string }) {
   );
 }
 
-export function Thread() {
+export function Thread({ user }: { user: SignedInUser }) {
   const [artifactContext, setArtifactContext] = useArtifactContext();
   const [artifactOpen, closeArtifact] = useArtifactOpen();
 
@@ -305,7 +309,7 @@ export function Thread() {
           }
         >
           {!chatStarted && (
-            <div className="absolute top-0 left-0 z-10 flex w-full items-center justify-between gap-3 p-2 pl-4">
+            <div className="absolute top-0 left-0 z-10 flex w-full items-center justify-between gap-3 overflow-x-hidden p-2 pl-4">
               <div>
                 {(!chatHistoryOpen || !isLargeScreen) && (
                   <Button
@@ -321,11 +325,12 @@ export function Thread() {
                   </Button>
                 )}
               </div>
+              <SignOutButton user={user} />
             </div>
           )}
           {chatStarted && (
-            <div className="relative z-10 flex items-center justify-between gap-3 p-2">
-              <div className="relative flex items-center justify-start gap-2">
+            <div className="relative z-10 flex items-center justify-between gap-2 overflow-x-hidden p-2 sm:gap-3">
+              <div className="relative flex min-w-0 items-center justify-start gap-2">
                 <div className="absolute left-0 z-10">
                   {(!chatHistoryOpen || !isLargeScreen) && (
                     <Button
@@ -342,7 +347,7 @@ export function Thread() {
                   )}
                 </div>
                 <motion.button
-                  className="flex cursor-pointer items-center gap-2"
+                  className="flex min-w-0 cursor-pointer items-center gap-2"
                   onClick={() => setThreadId(null)}
                   animate={{
                     marginLeft: !chatHistoryOpen ? 48 : 0,
@@ -357,14 +362,14 @@ export function Thread() {
                     width={32}
                     height={32}
                   />
-                  <span className="text-xl font-semibold tracking-tight">
+                  <span className="truncate text-xl font-semibold tracking-tight">
                     Hiking Agent
                   </span>
                 </motion.button>
                 <ConnectedHost apiUrl={stream.apiUrl} />
               </div>
 
-              <div className="flex items-center gap-4">
+              <div className="flex shrink-0 items-center gap-1 sm:gap-4">
                 <TooltipIconButton
                   size="lg"
                   className="p-4"
@@ -374,6 +379,7 @@ export function Thread() {
                 >
                   <SquarePen className="size-5" />
                 </TooltipIconButton>
+                <SignOutButton user={user} />
               </div>
 
               <div className="from-background to-background/0 absolute inset-x-0 top-full h-5 bg-gradient-to-b" />
