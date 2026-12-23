@@ -1,3 +1,5 @@
+"use client";
+
 import { validate } from "uuid";
 import { getApiKey } from "@/lib/api-key";
 import { DEFAULT_API_URL, resolveApiUrl } from "@/lib/resolve-api-url";
