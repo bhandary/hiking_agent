@@ -118,15 +118,31 @@ const defaultComponents: any = {
       {...props}
     />
   ),
-  a: ({ className, ...props }: { className?: string }) => (
-    <a
-      className={cn(
-        "text-primary font-medium underline underline-offset-4",
-        className,
-      )}
-      {...props}
-    />
-  ),
+  a: ({
+    className,
+    href,
+    ...props
+  }: {
+    className?: string;
+    href?: string;
+  }) => {
+    const external =
+      typeof href === "string" &&
+      (href.startsWith("http://") || href.startsWith("https://"));
+    return (
+      <a
+        className={cn(
+          "text-primary font-medium underline underline-offset-4 break-words",
+          className,
+        )}
+        href={href}
+        {...props}
+        {...(external
+          ? { target: "_blank", rel: "noopener noreferrer" }
+          : {})}
+      />
+    );
+  },
   blockquote: ({ className, ...props }: { className?: string }) => (
     <blockquote
       className={cn("border-l-2 pl-6 italic", className)}
