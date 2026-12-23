@@ -28,7 +28,11 @@ import { resolveApiUrl } from "@/lib/resolve-api-url";
 import { useThreads } from "./Thread";
 import { toast } from "sonner";
 
-export type StateType = { messages: Message[]; ui?: UIMessage[] };
+export type StateType = {
+  messages: Message[];
+  ui?: UIMessage[];
+  timezone?: string;
+};
 
 const useTypedStream = useStream<
   StateType,
@@ -37,6 +41,7 @@ const useTypedStream = useStream<
       messages?: Message[] | Message | string;
       ui?: (UIMessage | RemoveUIMessage)[] | UIMessage | RemoveUIMessage;
       context?: Record<string, unknown>;
+      timezone?: string;
     };
     CustomEventType: UIMessage | RemoveUIMessage;
   }

@@ -85,6 +85,14 @@ function ScrollToBottom(props: { className?: string }) {
   );
 }
 
+function browserTimezone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function ConnectedHost({ apiUrl }: { apiUrl: string }) {
   let host: string;
   try {
@@ -207,9 +215,14 @@ export function Thread() {
 
     const context =
       Object.keys(artifactContext).length > 0 ? artifactContext : undefined;
+    const timezone = browserTimezone();
 
     stream.submit(
-      { messages: [...toolMessages, newHumanMessage], context },
+      {
+        messages: [...toolMessages, newHumanMessage],
+        context,
+        ...(timezone ? { timezone } : {}),
+      },
       {
         streamMode: ["values"],
         streamSubgraphs: true,
@@ -217,6 +230,7 @@ export function Thread() {
         optimisticValues: (prev) => ({
           ...prev,
           context,
+          ...(timezone ? { timezone } : {}),
           messages: [
             ...(prev.messages ?? []),
             ...toolMessages,

@@ -144,6 +144,22 @@ def test_named_date_without_on_is_removed_from_the_place():
     assert found["when"]["start"] == "2027-05-05"
 
 
+def test_question_without_a_place_is_not_geocoded():
+    tomorrow = extract_hike_request("what about tomorrow?", today=SUNDAY)
+    assert tomorrow["place"] == ""
+    assert tomorrow["when"]["start"] == "2026-11-16"
+
+    icy = extract_hike_request("is the trail icy?", today=SUNDAY)
+    assert icy["place"] == ""
+    assert icy["when"] == {}
+
+
+def test_question_can_still_name_a_place():
+    found = extract_hike_request("what about Yosemite tomorrow?", today=SATURDAY)
+    assert found["place"] == "Yosemite"
+    assert found["when"]["start"] == "2026-11-15"
+
+
 def test_bare_weekday_is_not_left_as_the_place():
     found = extract_hike_request("Saturday near Boulder", today=SUNDAY)
     assert found["place"] == "Boulder"
