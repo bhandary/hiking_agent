@@ -63,30 +63,23 @@ export function LoginScreen({
   const [pending, setPending] = useState<"google" | "e2e" | null>(null);
 
   return (
-    <main className="flex min-h-screen w-full items-center justify-center overflow-x-hidden bg-[#F4F7F5] px-4 py-8">
-      <div className="flex w-full max-w-[430px] flex-col items-center text-center">
-        <img
-          src="/icons/icon.svg"
-          alt=""
-          width={56}
-          height={56}
-          className="h-14 w-14 rounded-2xl"
-        />
-        <p className="mt-5 text-sm font-medium tracking-wide text-[#2D6A4F]">
-          Trail and weather planner
+    <main className="min-h-screen overflow-x-hidden bg-[#f3f5f2]">
+      <div className="mx-auto flex min-h-screen w-full max-w-[430px] flex-col justify-center px-5 py-10">
+        <p className="text-[11px] font-medium tracking-[0.16em] text-stone-400 uppercase">
+          Trail planner
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#0F2922]">
+        <h1 className="mt-3 font-serif text-[2.7rem] font-normal leading-none tracking-tight text-stone-900">
           Hiking Agent
         </h1>
-        <p className="mt-3 max-w-[22rem] text-sm leading-6 text-[#3D5A50]">
-          Sign in with Google to plan nearby hikes with park, trail, and weather
+        <p className="mt-4 text-sm leading-6 text-stone-600">
+          Sign in with Google. Plan nearby hikes with park, trail, and weather
           guidance.
         </p>
 
         {errorMessage ? (
           <div
             role="alert"
-            className="mt-6 w-full rounded-2xl border border-[#E7C8C4] bg-[#FDF6F5] px-4 py-3 text-left text-sm text-[#7A2E2A]"
+            className="mt-5 rounded-xl bg-white px-3 py-3 text-sm text-stone-700 ring-1 ring-black/5"
           >
             {errorMessage}
           </div>
@@ -97,7 +90,7 @@ export function LoginScreen({
             type="button"
             disabled={pending !== null}
             aria-busy={pending === "google"}
-            className="mt-8 inline-flex min-h-[44px] w-full items-center justify-center gap-3 rounded-full border border-[#D5E0DA] bg-white px-5 text-sm font-medium text-[#0F2922] shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-white text-sm font-medium text-stone-800 shadow-sm ring-1 ring-black/10 transition-colors hover:bg-stone-50 hover:ring-black/15 focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             onClick={() => {
               setPending("google");
               void signIn("google", { redirectTo: "/" });
@@ -107,12 +100,12 @@ export function LoginScreen({
             {pending === "google" ? "Continuing with Google…" : "Continue with Google"}
           </button>
         ) : (
-          <div className="mt-8 w-full rounded-2xl border border-[#D5E0DA] bg-white px-4 py-4 text-left text-sm text-[#0F2922]">
-            <p className="font-medium">Google sign-in is not configured.</p>
-            <p className="mt-2 text-[#3D5A50]">
+          <div className="mt-8 rounded-2xl bg-white px-4 py-4 text-sm leading-6 text-stone-600 shadow-sm ring-1 ring-black/5">
+            <p className="font-medium text-stone-800">Google sign-in is not configured.</p>
+            <p className="mt-2">
               Missing environment {missingEnv.length === 1 ? "variable" : "variables"}:
             </p>
-            <ul className="mt-2 list-disc pl-5 font-mono text-xs text-[#0F2922]">
+            <ul className="mt-2 list-disc pl-5 font-mono text-xs text-stone-800">
               {missingEnv.map((name) => (
                 <li key={name}>{name}</li>
               ))}
@@ -125,7 +118,7 @@ export function LoginScreen({
             type="button"
             disabled={pending !== null}
             aria-busy={pending === "e2e"}
-            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#2D6A4F] bg-[#2D6A4F] px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-3 flex h-12 w-full items-center justify-center rounded-full bg-stone-900 text-sm font-medium text-white transition-colors hover:bg-stone-800 focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             onClick={() => {
               setPending("e2e");
               void signIn("e2e", { email: "e2e@example.com", redirectTo: "/" });
@@ -135,8 +128,9 @@ export function LoginScreen({
           </button>
         ) : null}
 
-        <p className="mt-8 text-xs leading-5 text-[#5B746A]">
-          Uses Google OpenID, name, and email only. Never accesses Gmail.
+        <p className="mt-4 text-xs leading-5 text-stone-500">
+          Google is asked only for OpenID, email, and profile. Hiking Agent does
+          not read Gmail.
         </p>
       </div>
     </main>
