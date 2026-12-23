@@ -58,6 +58,9 @@ def _outside_forecast(target: date, anchor: date) -> dict[str, Any]:
         "risk": "unknown",
         "safety_notes": ["No weather was looked up for this date."],
         "alerts": [],
+        "average_temperature_c": None,
+        "max_precipitation_probability": None,
+        "weather_description": None,
     }
 
 
@@ -309,6 +312,78 @@ def _alert_note(alert_text: str, alert_ok: bool) -> str:
     return clipped
 
 
+def _mcp_alert_records(alerts: dict[str, Any] | None) -> list[dict[str, str]]:
+    structured = (alerts or {}).get("structured")
+    items: list[Any] = []
+    if isinstance(structured, list):
+        items = structured
+    elif isinstance(structured, dict):
+        for key in ("alerts", "features", "data"):
+            value = structured.get(key)
+            if isinstance(value, list):
+                items = value
+                break
+    records: list[dict[str, str]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        props = item.get("properties") if isinstance(item.get("properties"), dict) else item
+        event = str(props.get("event") or props.get("title") or "").strip()
+        headline = str(props.get("headline") or event).strip()
+        severity = str(props.get("severity") or props.get("category") or "").strip()
+        if not event and not headline:
+            continue
+        records.append({"event": event, "severity": severity, "headline": headline})
+    if records:
+        return records
+    text = ((alerts or {}).get("text") or "").strip()
+    lowered = text.lower()
+    if not text or "no active" in lowered or "no alerts" in lowered or "clear of weather warnings" in lowered:
+        return []
+    return [{"event": "Weather alert", "severity": "", "headline": text[:240]}]
+
+
+def _mcp_day_stats(forecast: dict[str, Any], day: date | None) -> dict[str, Any]:
+    periods = _periods_of(forecast)
+    if day is not None:
+        periods = [period for period in periods if _period_date(period) == day] or periods
+    daytime = next((period for period in periods if _is_daytime(period)), periods[0] if periods else None)
+    if not daytime:
+        return {
+            "average_temperature_c": None,
+            "max_precipitation_probability": None,
+            "weather_description": None,
+        }
+    temperature = daytime.get("temperature")
+    unit = str(daytime.get("temperatureUnit") or "F").upper()
+    average_c = None
+    if temperature is not None and temperature != "":
+        try:
+            value = float(temperature)
+            average_c = round(value if unit.startswith("C") else (value - 32) * 5 / 9)
+        except (TypeError, ValueError):
+            average_c = None
+    precip = (
+        daytime.get("probabilityOfPrecipitation")
+        or daytime.get("precipitationProbability")
+        or daytime.get("precip")
+    )
+    if isinstance(precip, dict):
+        precip = precip.get("value")
+    precip_value = None
+    if precip is not None and precip != "":
+        try:
+            precip_value = float(precip)
+        except (TypeError, ValueError):
+            precip_value = None
+    description = str(daytime.get("shortForecast") or daytime.get("detailedForecast") or "").strip() or None
+    return {
+        "average_temperature_c": average_c,
+        "max_precipitation_probability": precip_value,
+        "weather_description": description,
+    }
+
+
 def conditions_from_mcp(
     forecast: dict[str, Any],
     alerts: dict[str, Any] | None,
@@ -330,13 +405,15 @@ def conditions_from_mcp(
     notes = [_alert_note(alert_text, alert_ok)]
     if forecast_risk != "ok":
         notes.append("The forecast mentions unsettled weather (fog, precipitation, storms, or ice).")
+    stats = _mcp_day_stats(forecast, day)
     return {
         "source": "weather-mcp",
         "summary": summary,
         "suitable": risk == "ok",
         "risk": risk,
         "safety_notes": notes,
-        "alerts": [],
+        "alerts": _mcp_alert_records(alerts) if alert_ok else [],
+        **stats,
     }
 
 
@@ -363,6 +440,9 @@ def hiking_conditions(
             "risk": "caution",
             "safety_notes": ["Location failed, so conditions are unknown."],
             "alerts": [],
+            "average_temperature_c": None,
+            "max_precipitation_probability": None,
+            "weather_description": None,
         }
 
     horizon = _forecast_horizon(today, anchor=anchor)
@@ -426,6 +506,9 @@ def hiking_conditions(
             "risk": "caution",
             "safety_notes": ["Weather data is missing. Do not assume it is safe to hike."],
             "alerts": [],
+            "average_temperature_c": None,
+            "max_precipitation_probability": None,
+            "weather_description": None,
         }
 
 

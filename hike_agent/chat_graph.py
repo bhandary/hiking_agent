@@ -8,6 +8,7 @@ fixed hike graph, and returns the planner text as one assistant message.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from langchain_core.messages import AIMessage
@@ -17,6 +18,16 @@ from typing_extensions import Annotated, TypedDict
 
 from hike_agent.cli import plan_hike
 from hike_agent.extract import extract_hike_request
+from hike_agent.services.nps import trail_detail, trail_details
+
+_RISK_TO_UI = {
+    "ok": "low",
+    "low": "low",
+    "caution": "moderate",
+    "moderate": "moderate",
+    "unsafe": "high",
+    "high": "high",
+}
 
 
 class ChatState(TypedDict, total=False):
@@ -80,6 +91,110 @@ def hike_request_from_messages(messages: list[Any] | None, *, timezone: str | No
     return latest
 
 
+def _https_or_empty(value: Any) -> str:
+    text = str(value or "").strip()
+    return text if text.startswith("https://") else ""
+
+
+def _ui_risk(value: Any) -> str:
+    return _RISK_TO_UI.get(str(value or "").strip().lower(), "unknown")
+
+
+def _alert_payload(alerts: Any) -> list[dict[str, str]]:
+    records: list[dict[str, str]] = []
+    for item in alerts or []:
+        if isinstance(item, str) and item.strip():
+            records.append({"event": "", "severity": "", "headline": item.strip()})
+            continue
+        if not isinstance(item, dict):
+            continue
+        event = str(item.get("event") or item.get("title") or "").strip()
+        headline = str(item.get("headline") or event).strip()
+        severity = str(item.get("severity") or item.get("category") or "").strip()
+        if event or headline:
+            records.append({"event": event, "severity": severity, "headline": headline})
+    return records
+
+
+def _park_trails(park: dict[str, Any]) -> list[dict[str, Any]]:
+    details = park.get("trail_details")
+    source = details if isinstance(details, list) and details else (park.get("trails") or [])
+    assembled: list[dict[str, Any]] = []
+    for item in source:
+        detail = trail_detail(item)
+        if not detail:
+            continue
+        assembled.append(
+            {
+                "name": detail["name"],
+                "difficulty": detail.get("difficulty") or None,
+                "distance": detail.get("distance") or None,
+                "elevationGain": detail.get("elevationGain") or None,
+                "duration": detail.get("duration") or None,
+            }
+        )
+    return assembled
+
+
+def hike_plan_payload(state: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Deterministic card payload from graph state, or None for clarification replies."""
+
+    if not state:
+        return None
+    parks_report = state.get("parks") or {}
+    parks = parks_report.get("parks") if isinstance(parks_report, dict) else None
+    parks = [park for park in (parks or []) if isinstance(park, dict)]
+    conditions = state.get("conditions") if isinstance(state.get("conditions"), dict) else None
+    weather_fetched = bool(conditions) and str(conditions.get("source") or "none") != "none"
+    if not parks and not weather_fetched:
+        return None
+
+    place = state.get("place") if isinstance(state.get("place"), dict) else {}
+    weather = None
+    if weather_fetched and conditions is not None:
+        weather = {
+            "summary": conditions.get("summary") or "",
+            "risk": _ui_risk(conditions.get("risk")),
+            "temperatureC": conditions.get("average_temperature_c"),
+            "precipitationProbability": conditions.get("max_precipitation_probability"),
+            "description": conditions.get("weather_description"),
+            "alerts": _alert_payload(conditions.get("alerts")),
+            "safetyNotes": [str(note) for note in (conditions.get("safety_notes") or []) if note],
+        }
+
+    assembled_parks = []
+    for park in parks:
+        assembled_parks.append(
+            {
+                "name": park.get("name") or "Unnamed park",
+                "description": park.get("description") or "",
+                "designation": park.get("designation") or "",
+                "url": _https_or_empty(park.get("url")),
+                "imageUrl": _https_or_empty(park.get("image_url") or park.get("imageUrl")),
+                "imageAlt": park.get("image_alt") or park.get("imageAlt") or park.get("name") or "",
+                "npsVerified": bool(park.get("nps_verified")),
+                "trails": _park_trails(park),
+            }
+        )
+
+    return {
+        "location": {
+            "label": place.get("label") or state.get("query") or "",
+            "name": place.get("name") or "",
+        },
+        "weather": weather,
+        "parks": assembled_parks,
+    }
+
+
+def format_hike_plan_message(state: dict[str, Any] | None, recommendation: str) -> str:
+    payload = hike_plan_payload(state)
+    if payload is None:
+        return recommendation
+    block = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    return f"```hike-plan\n{block}\n```\n\n{recommendation}"
+
+
 def build_chat_graph(plan=None):
     """Compile the chat graph. Tests can pass a fake ``plan`` callable."""
 
@@ -96,7 +211,7 @@ def build_chat_graph(plan=None):
             timezone=timezone or extracted.get("timezone"),
         )
         answer = (result or {}).get("recommendation") or "No recommendation was produced."
-        return {"messages": [AIMessage(content=answer)]}
+        return {"messages": [AIMessage(content=format_hike_plan_message(result, answer))]}
 
     graph = StateGraph(ChatState)
     graph.add_node("plan", plan_node)

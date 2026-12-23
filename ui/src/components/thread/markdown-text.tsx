@@ -6,9 +6,14 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import remarkMath from "remark-math";
-import { FC, memo, useState } from "react";
+import { FC, isValidElement, memo, useState, type ReactNode } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { SyntaxHighlighter } from "@/components/thread/syntax-highlighter";
+import { HikePlanSkeleton, HikePlanView } from "@/components/thread/hike-plan-view";
+import {
+  isIncompleteHikePlanJson,
+  parseHikePlanBlock,
+} from "@/lib/hike-plan";
 
 import { TooltipIconButton } from "@/components/thread/tooltip-icon-button";
 import { cn } from "@/lib/utils";
@@ -59,6 +64,31 @@ const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
     </div>
   );
 };
+
+function HikePlanCode({ code }: { code: string }) {
+  const payload = parseHikePlanBlock(code);
+  if (payload) {
+    return <HikePlanView payload={payload} />;
+  }
+  if (isIncompleteHikePlanJson(code)) {
+    return <HikePlanSkeleton />;
+  }
+  return (
+    <>
+      <CodeHeader
+        language="hike-plan"
+        code={code}
+      />
+      <SyntaxHighlighter language="json">{code}</SyntaxHighlighter>
+    </>
+  );
+}
+
+function isHikePlanPre(children: ReactNode): boolean {
+  const child = Array.isArray(children) ? children[0] : children;
+  if (!isValidElement<{ className?: string }>(child)) return false;
+  return Boolean(child.props.className?.includes("language-hike-plan"));
+}
 
 const defaultComponents: any = {
   h1: ({ className, ...props }: { className?: string }) => (
@@ -118,15 +148,31 @@ const defaultComponents: any = {
       {...props}
     />
   ),
-  a: ({ className, ...props }: { className?: string }) => (
-    <a
-      className={cn(
-        "text-primary font-medium underline underline-offset-4",
-        className,
-      )}
-      {...props}
-    />
-  ),
+  a: ({
+    className,
+    href,
+    ...props
+  }: {
+    className?: string;
+    href?: string;
+  }) => {
+    const external =
+      typeof href === "string" &&
+      (href.startsWith("http://") || href.startsWith("https://"));
+    return (
+      <a
+        className={cn(
+          "text-primary font-medium underline underline-offset-4 break-words",
+          className,
+        )}
+        href={href}
+        {...props}
+        {...(external
+          ? { target: "_blank", rel: "noopener noreferrer" }
+          : {})}
+      />
+    );
+  },
   blockquote: ({ className, ...props }: { className?: string }) => (
     <blockquote
       className={cn("border-l-2 pl-6 italic", className)}
@@ -193,15 +239,29 @@ const defaultComponents: any = {
       {...props}
     />
   ),
-  pre: ({ className, ...props }: { className?: string }) => (
-    <pre
-      className={cn(
-        "max-w-4xl overflow-x-auto rounded-lg bg-black text-white",
-        className,
-      )}
-      {...props}
-    />
-  ),
+  pre: ({
+    className,
+    children,
+    ...props
+  }: {
+    className?: string;
+    children?: ReactNode;
+  }) => {
+    if (isHikePlanPre(children)) {
+      return <>{children}</>;
+    }
+    return (
+      <pre
+        className={cn(
+          "max-w-4xl overflow-x-auto rounded-lg bg-black text-white",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </pre>
+    );
+  },
   code: ({
     className,
     children,
@@ -210,11 +270,15 @@ const defaultComponents: any = {
     className?: string;
     children: React.ReactNode;
   }) => {
-    const match = /language-(\w+)/.exec(className || "");
+    const match = /language-([^\s]+)/.exec(className || "");
 
     if (match) {
       const language = match[1];
       const code = String(children).replace(/\n$/, "");
+
+      if (language === "hike-plan") {
+        return <HikePlanCode code={code} />;
+      }
 
       return (
         <>
