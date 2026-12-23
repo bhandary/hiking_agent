@@ -76,6 +76,7 @@
 }
 
 @theme inline {
+  --font-serif: var(--font-instrument), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
