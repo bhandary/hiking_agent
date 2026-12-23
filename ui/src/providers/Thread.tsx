@@ -1,6 +1,8 @@
+"use client";
+
 import { validate } from "uuid";
 import { getApiKey } from "@/lib/api-key";
-import { resolveApiUrl } from "@/lib/resolve-api-url";
+import { DEFAULT_API_URL, resolveApiUrl } from "@/lib/resolve-api-url";
 import { Thread } from "@langchain/langgraph-sdk";
 import { useQueryState } from "nuqs";
 import {
@@ -36,7 +38,7 @@ function getThreadSearchMetadata(
 
 export function ThreadProvider({ children }: { children: ReactNode }) {
   const envApiUrl: string | undefined =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:2024";
+    process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
   const envAssistantId: string | undefined =
     process.env.NEXT_PUBLIC_ASSISTANT_ID || "hike_planner";
   const envAuthScheme: string | undefined = process.env.NEXT_PUBLIC_AUTH_SCHEME;

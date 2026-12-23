@@ -90,7 +90,7 @@ cp ui/.env.example ui/.env
 make dev
 ```
 
-`make dev` starts the API at `http://127.0.0.1:2024` and the UI at `http://127.0.0.1:3000`. The UI defaults are `NEXT_PUBLIC_API_URL=http://localhost:2024` and `NEXT_PUBLIC_ASSISTANT_ID=hike_planner`. `make server` and `make ui` start them separately.
+`make dev` starts the API at `http://127.0.0.1:2024` and the UI at `http://127.0.0.1:3000`. The UI defaults are `NEXT_PUBLIC_API_URL=/api` and `NEXT_PUBLIC_ASSISTANT_ID=hike_planner`. The browser talks to the same-origin `/api` proxy, which forwards to `LANGGRAPH_API_URL` (local default `http://localhost:2024`). `make server` and `make ui` start them separately. Local Google sign-in needs `AUTH_SECRET`, `AUTH_GOOGLE_ID`, and `AUTH_GOOGLE_SECRET` in `ui/.env`.
 
 ## Tests
 
@@ -124,11 +124,16 @@ Copy `.env.example`. Do not commit a filled-in `.env`.
 | `HIKE_USER_AGENT` | Sent to NWS, Nominatim, and Overpass |
 | `PORT` | Port for `langgraph dev`. Railway sets this. Local default is 2024 |
 | `CORS_ALLOW_ORIGINS` | Browser origins allowed to call the API. Default `*` |
-| `NEXT_PUBLIC_API_URL` | UI build-time URL of the LangGraph server. Local default `http://localhost:2024` |
+| `NEXT_PUBLIC_API_URL` | UI build-time browser API URL. Default `/api` so requests stay on the Next.js origin and pass the session gate |
 | `NEXT_PUBLIC_ASSISTANT_ID` | Graph id. This repo uses `hike_planner` |
 | `NEXT_PUBLIC_AUTH_SCHEME` | Leave empty. Not used for the in-memory server |
-| `LANGGRAPH_API_URL` | Optional server-side proxy target. Unused by the default UI setup |
+| `LANGGRAPH_API_URL` | Server-only LangGraph proxy target. Local default `http://localhost:2024`. Required on the UI service in production |
 | `LANGSMITH_API_KEY` | Not required. Leave empty |
+| `AUTH_SECRET` | Auth.js secret used to encrypt the session cookie |
+| `AUTH_GOOGLE_ID` | Google OAuth client ID |
+| `AUTH_GOOGLE_SECRET` | Google OAuth client secret |
+| `AUTH_ALLOWED_EMAILS` | Optional comma-separated allowlist. Empty allows any verified Google account. A non-empty value that parses to no emails denies everyone |
+| `AUTH_TRUST_HOST` | Set `true` behind a reverse proxy such as Railway |
 
 ## Layout
 
@@ -175,16 +180,34 @@ The planner uses OpenAI. `MODEL_NAME` defaults to `gpt-4.1-mini` in code and in 
 
 - Root directory: `ui`.
 - Builder: Dockerfile (`ui/railway.toml` healthchecks `/health`).
-- `NEXT_PUBLIC_*` is inlined when Next.js builds. Set these before the build, using a Railway reference variable for the backend domain:
+- `NEXT_PUBLIC_*` is inlined when Next.js builds. Set these before the build:
 
 ```
-NEXT_PUBLIC_API_URL=https://${{hike-api.RAILWAY_PUBLIC_DOMAIN}}
+NEXT_PUBLIC_API_URL=/api
 NEXT_PUBLIC_ASSISTANT_ID=hike_planner
+```
+
+- Runtime variables on the UI service:
+
+```
+LANGGRAPH_API_URL=https://${{hike-api.RAILWAY_PUBLIC_DOMAIN}}
+AUTH_SECRET=<long random string>
+AUTH_GOOGLE_ID=<google oauth client id>
+AUTH_GOOGLE_SECRET=<google oauth client secret>
+AUTH_TRUST_HOST=true
+```
+
+Optional: `AUTH_ALLOWED_EMAILS` as a comma-separated allowlist. Leave it unset to allow any verified Google account.
+
+In the Google Cloud OAuth client, add this authorized redirect URI:
+
+```
+https://<ui-host>/api/auth/callback/google
 ```
 
 Changing `NEXT_PUBLIC_API_URL` requires a new frontend build. The UI container listens on `0.0.0.0` and `$PORT`.
 
-The browser calls the backend URL directly. The Agent Server allows every origin unless you set `CORS_ALLOW_ORIGINS`. No LangSmith key is required on either service.
+The browser calls same-origin `/api`. The Next.js server checks the Auth.js session, then proxies to `LANGGRAPH_API_URL`. No LangSmith key is required on either service.
 
 ## Safety
 
